@@ -3,10 +3,10 @@ import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Clock, MapPin } fr
 import {
   CALENDAR_HEADER,
   CATEGORY_COLOR_MAP,
-  EVENTS,
   type EventCategory,
   type EventItem,
 } from '../data/events'
+import { useEvents } from '../lib/useEvents'
 import { useReveal } from '../lib/useReveal'
 import { Button } from '../components/ui/Button'
 import { Container } from '../components/ui/Container'
@@ -46,6 +46,7 @@ function formatFullDate(isoDate: string): string {
 
 export function CalendarSection() {
   const { ref, visible } = useReveal<HTMLElement>()
+  const { events } = useEvents()
 
   const today = useMemo(() => new Date(), [])
   const todayIso = useMemo(
@@ -59,13 +60,13 @@ export function CalendarSection() {
 
   const eventsByDate = useMemo(() => {
     const map = new Map<string, EventItem[]>()
-    for (const item of EVENTS) {
+    for (const item of events) {
       const existing = map.get(item.date) ?? []
       existing.push(item)
       map.set(item.date, existing)
     }
     return map
-  }, [])
+  }, [events])
 
   const firstDayOfMonth = new Date(viewYear, viewMonth, 1).getDay()
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate()
@@ -73,8 +74,8 @@ export function CalendarSection() {
 
   const monthPrefix = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-`
   const monthEventCount = useMemo(
-    () => EVENTS.filter((eventItem) => eventItem.date.startsWith(monthPrefix)).length,
-    [monthPrefix],
+    () => events.filter((eventItem) => eventItem.date.startsWith(monthPrefix)).length,
+    [events, monthPrefix],
   )
 
   const selectedEvents = eventsByDate.get(selectedIso) ?? []

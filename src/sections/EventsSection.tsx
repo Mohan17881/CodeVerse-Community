@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Calendar } from 'lucide-react'
-import { EVENT_CATEGORIES, EVENTS, EVENTS_HEADER, type EventCategory } from '../data/events'
+import { EVENT_CATEGORIES, EVENTS_HEADER, type EventCategory } from '../data/events'
+import { useEvents } from '../lib/useEvents'
 import { useReveal } from '../lib/useReveal'
 import { Button } from '../components/ui/Button'
 import { Container } from '../components/ui/Container'
@@ -10,12 +11,13 @@ type FilterValue = 'All' | EventCategory
 
 export function EventsSection() {
   const { ref, visible } = useReveal<HTMLElement>()
+  const { events } = useEvents()
   const [selectedCategory, setSelectedCategory] = useState<FilterValue>('All')
 
   const filteredEvents =
     selectedCategory === 'All'
-      ? EVENTS
-      : EVENTS.filter((eventItem) => eventItem.category === selectedCategory)
+      ? events
+      : events.filter((eventItem) => eventItem.category === selectedCategory)
 
   const filterOptions: FilterValue[] = ['All', ...EVENT_CATEGORIES]
 

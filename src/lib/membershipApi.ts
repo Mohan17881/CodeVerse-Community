@@ -27,20 +27,13 @@ export interface MembershipErrorResult {
   fieldErrors?: Record<string, string>
 }
 
-const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL ?? '')
-  .trim()
-  .replace(/\/+$/, '')
-
-const SUPABASE_PUBLISHABLE_KEY = (
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? ''
-).trim()
-
 const ENV_WHATSAPP_URL = (
   import.meta.env.VITE_WHATSAPP_INVITE_URL ?? ''
 ).trim()
 
 export function isMembershipBackendConfigured(): boolean {
-  return Boolean(SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY)
+  // Same-origin FastAPI backend: always routed via /api (Vite proxy in dev).
+  return true
 }
 
 export function getConfiguredWhatsappUrl(): string {
@@ -52,35 +45,45 @@ export function normalizePhoneInput(phone: string): string {
   return phone.replace(/\D/g, '')
 }
 
+function normalizeStatus(status: unknown): MembershipSuccessResult['status'] {
+  return status === 'approved' || status === 'rejected' ? status : 'pending_review'
+}
+
+function toFieldErrors(detail: unknown): Record<string, string> | undefined {
+  if (!Array.isArray(detail)) return undefined
+  const fieldErrors: Record<string, string> = {}
+  for (const item of detail) {
+    if (item && typeof item === 'object') {
+      const loc = (item as { loc?: unknown[] }).loc
+      const msg = (item as { msg?: unknown }).msg
+      const parts = Array.isArray(loc) ? loc.filter((p) => p !== 'body').map(String) : []
+      const field = parts[0] === 'college_name' ? 'college' : parts[0]
+      if (field && typeof msg === 'string') fieldErrors[field] = msg
+    }
+  }
+  return Object.keys(fieldErrors).length > 0 ? fieldErrors : undefined
+}
+
 export async function submitMembershipApplication(
   payload: MembershipSubmissionPayload,
 ): Promise<MembershipSuccessResult | MembershipErrorResult> {
-  if (!isMembershipBackendConfigured()) {
-    return {
-      ok: false,
-      code: 'CONFIG_MISSING',
-      error:
-        'Registration backend is not configured yet. Please configure the Supabase environment variables.',
-    }
-  }
-
   try {
-    const response = await fetch(
-      `${SUPABASE_URL}/functions/v1/submit-membership`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: SUPABASE_PUBLISHABLE_KEY,
-          Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
-        },
-        body: JSON.stringify({
-          ...payload,
-          email: payload.email.trim().toLowerCase(),
-          phone: normalizePhoneInput(payload.phone),
-        }),
+    const response = await fetch('/api/join', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
       },
-    )
+      body: JSON.stringify({
+        full_name: payload.full_name.trim(),
+        email: payload.email.trim().toLowerCase(),
+        phone: normalizePhoneInput(payload.phone),
+        college_name: payload.college.trim(),
+        academic_year: payload.academic_year.trim(),
+        department: payload.department.trim(),
+        interests: payload.interests,
+        motivation: payload.motivation.trim(),
+      }),
+    })
 
     const rawText = await response.text()
 
@@ -92,10 +95,10 @@ export async function submitMembershipApplication(
       }
     }
 
-    let result: MembershipSuccessResult | MembershipErrorResult
+    let result: Record<string, unknown>
 
     try {
-      result = JSON.parse(rawText)
+      result = JSON.parse(rawText) as Record<string, unknown>
     } catch {
       return {
         ok: false,
@@ -104,16 +107,36 @@ export async function submitMembershipApplication(
       }
     }
 
-    // Preserve backend validation and duplicate errors, including HTTP 409.
-    if (!response.ok && result.ok !== false) {
+    if (result.ok === true) {
       return {
-        ok: false,
-        code: 'REQUEST_FAILED',
-        error: 'Could not submit your application. Please try again.',
+        ok: true,
+        applicationId: String(result.applicationId ?? result.id ?? ''),
+        fullName: String(result.fullName ?? result.full_name ?? ''),
+        email: String(result.email ?? payload.email),
+        status: normalizeStatus(result.status),
+        emailSent: Boolean(result.emailSent ?? result.email_sent),
+        whatsappUrl:
+          typeof result.whatsappUrl === 'string'
+            ? result.whatsappUrl
+            : typeof result.whatsapp_url === 'string'
+              ? result.whatsapp_url
+              : null,
       }
     }
 
-    return result
+    // Preserve backend validation and duplicate errors, including HTTP 409.
+    return {
+      ok: false,
+      code: typeof result.code === 'string' ? result.code : 'REQUEST_FAILED',
+      error:
+        typeof result.error === 'string'
+          ? result.error
+          : 'Could not submit your application. Please try again.',
+      fieldErrors:
+        result.fieldErrors && typeof result.fieldErrors === 'object'
+          ? (result.fieldErrors as Record<string, string>)
+          : toFieldErrors(result.detail),
+    }
   } catch {
     return {
       ok: false,
