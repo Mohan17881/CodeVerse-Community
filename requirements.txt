@@ -2,5 +2,4 @@ fastapi
 uvicorn
 psycopg[binary]
 pydantic[email]
-resend
 python-dotenv

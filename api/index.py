@@ -16,12 +16,14 @@ Local dev: uvicorn api.index:app --reload --port 8000
 import os
 import re
 import secrets
+import smtplib
 from datetime import date, datetime
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
 from html import escape as html_escape
 from typing import Optional
 
 import psycopg
-import resend
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -35,8 +37,9 @@ load_dotenv(".env.local")
 load_dotenv(".env")
 
 DATABASE_URL = os.getenv("DATABASE_URL", "")
-RESEND_API_KEY = os.getenv("RESEND_API_KEY", "")
-RESEND_FROM_EMAIL = os.getenv("RESEND_FROM_EMAIL", "onboarding@resend.dev")
+GMAIL_USER = os.getenv("GMAIL_USER", "").strip()
+# Gmail app passwords are often pasted in space-separated groups; normalize.
+GMAIL_APP_PASSWORD = "".join(os.getenv("GMAIL_APP_PASSWORD", "").split())
 WHATSAPP_INVITE_LINK = os.getenv("WHATSAPP_INVITE_LINK", "").strip()
 ADMIN_SECRET_KEY = os.getenv("ADMIN_SECRET_KEY", "")
 
@@ -269,7 +272,7 @@ class ApplicationStatusUpdate(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Email (Resend)
+# Email (Gmail SMTP)
 # ---------------------------------------------------------------------------
 
 
@@ -322,31 +325,30 @@ Team CodeVerse"""
 
 
 def send_welcome_email(to_email: str, student_name: str, whatsapp_url: str) -> bool:
-    if not RESEND_API_KEY:
-        print("[join] RESEND_API_KEY is not configured; skipping welcome email.")
+    if not GMAIL_USER or not GMAIL_APP_PASSWORD:
+        print("[join] Gmail SMTP is not configured; skipping welcome email.")
         return False
     try:
-        resend.api_key = RESEND_API_KEY
         html_body, text_body = build_welcome_email(student_name, whatsapp_url)
-        resend.Emails.send(
-            {
-                "from": RESEND_FROM_EMAIL,
-                "to": [to_email],
-                "subject": "Welcome to CodeVerse, Let's Build Together!",
-                "html": html_body,
-                "text": text_body,
-            }
-        )
+        message = MIMEMultipart("alternative")
+        message["Subject"] = "Welcome to CodeVerse, Let's Build Together!"
+        message["From"] = f"CodeVerse <{GMAIL_USER}>"
+        message["To"] = to_email
+        message.attach(MIMEText(text_body, "plain", "utf-8"))
+        message.attach(MIMEText(html_body, "html", "utf-8"))
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=20) as server:
+            server.login(GMAIL_USER, GMAIL_APP_PASSWORD)
+            server.send_message(message)
         return True
     except Exception as exc:  # Email failure must not undo a saved application.
-        print(f"[join] Resend welcome email failed: {exc}")
+        print(f"[join] Gmail welcome email failed: {exc}")
         return False
 
 
 # ---------------------------------------------------------------------------
 # Public endpoints
 # Sync `def` endpoints: FastAPI runs them in a threadpool, which suits the
-# blocking psycopg + Resend calls on serverless.
+# blocking psycopg + SMTP calls on serverless.
 # ---------------------------------------------------------------------------
 
 
