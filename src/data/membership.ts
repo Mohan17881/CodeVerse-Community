@@ -7,6 +7,18 @@ export const ACADEMIC_YEAR_OPTIONS = [
   'Other',
 ] as const
 
+export const DEPARTMENT_OPTIONS = [
+  'CSE',
+  'CSE-DS',
+  'CSE-AIML',
+  'ECE',
+  'Civil',
+  'Mechanical',
+  'Other',
+] as const
+
+export const COLLEGE_OPTIONS = ['Kakinada Institute of Technology and Science, Divili'] as const
+
 export const INTEREST_OPTIONS = [
   'Web Dev',
   'AI',

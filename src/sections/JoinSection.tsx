@@ -1,6 +1,12 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { AlertCircle, Check, CheckCircle2, Loader2 } from 'lucide-react'
-import { ACADEMIC_YEAR_OPTIONS, INTEREST_OPTIONS, JOIN_EXPECTATIONS } from '../data/membership'
+import {
+  ACADEMIC_YEAR_OPTIONS,
+  COLLEGE_OPTIONS,
+  DEPARTMENT_OPTIONS,
+  INTEREST_OPTIONS,
+  JOIN_EXPECTATIONS,
+} from '../data/membership'
 import { JOIN_CONTENT } from '../data/site'
 import {
   getConfiguredWhatsappUrl,
@@ -31,7 +37,7 @@ const INITIAL_VALUES: FormValues = {
   full_name: '',
   email: '',
   phone: '',
-  college: '',
+  college: COLLEGE_OPTIONS[0],
   academic_year: '',
   department: '',
   interests: [],
@@ -45,6 +51,10 @@ export function JoinSection() {
   const [formError, setFormError] = useState<string>('')
   const [submitting, setSubmitting] = useState(false)
   const [successResult, setSuccessResult] = useState<MembershipSuccessResult | null>(null)
+  const [departmentPreset, setDepartmentPreset] = useState('')
+  const [departmentCustom, setDepartmentCustom] = useState('')
+  const [collegePreset, setCollegePreset] = useState<string>(COLLEGE_OPTIONS[0])
+  const [collegeCustom, setCollegeCustom] = useState('')
 
   const updateField = <K extends keyof FormValues>(key: K, value: FormValues[K]) => {
     setValues((prev) => ({ ...prev, [key]: value }))
@@ -55,6 +65,28 @@ export function JoinSection() {
       return next
     })
     if (formError) setFormError('')
+  }
+
+  const handleDepartmentSelect = (event: ChangeEvent<HTMLSelectElement>) => {
+    const selected = event.target.value
+    setDepartmentPreset(selected)
+    updateField('department', selected === 'Other' ? departmentCustom : selected)
+  }
+
+  const handleDepartmentCustomChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setDepartmentCustom(event.target.value)
+    updateField('department', event.target.value)
+  }
+
+  const handleCollegeSelect = (event: ChangeEvent<HTMLSelectElement>) => {
+    const selected = event.target.value
+    setCollegePreset(selected)
+    updateField('college', selected === 'Other' ? collegeCustom : selected)
+  }
+
+  const handleCollegeCustomChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setCollegeCustom(event.target.value)
+    updateField('college', event.target.value)
   }
 
   const toggleInterest = (interest: string) => {
@@ -149,6 +181,10 @@ export function JoinSection() {
     setFieldErrors({})
     setFormError('')
     setSuccessResult(null)
+    setDepartmentPreset('')
+    setDepartmentCustom('')
+    setCollegePreset(COLLEGE_OPTIONS[0])
+    setCollegeCustom('')
   }
 
   const resolvedWhatsappUrl = successResult?.whatsappUrl || getConfiguredWhatsappUrl()
@@ -284,7 +320,7 @@ export function JoinSection() {
                       type="text"
                       required
                       autoComplete="name"
-                      placeholder="Mohana Krishna Doddi"
+                      placeholder="Alex Kumar"
                       value={values.full_name}
                       onChange={(e) => updateField('full_name', e.target.value)}
                       aria-invalid={Boolean(fieldErrors.full_name)}
@@ -310,7 +346,7 @@ export function JoinSection() {
                       type="tel"
                       required
                       autoComplete="tel"
-                      placeholder="+91 98765 43210"
+                      placeholder="+91 99999 99999"
                       value={values.phone}
                       onChange={(e) => updateField('phone', e.target.value)}
                       aria-invalid={Boolean(fieldErrors.phone)}
@@ -388,15 +424,38 @@ export function JoinSection() {
                     >
                       Department / branch
                     </label>
-                    <input
+                    <select
                       id="join-department"
                       name="department"
-                      type="text"
-                      placeholder="Computer Science & Engineering"
-                      value={values.department}
-                      onChange={(e) => updateField('department', e.target.value)}
-                      className="min-h-[44px] w-full border border-theme-border-strong bg-theme-elevated px-3.5 py-2.5 text-sm text-theme-text placeholder:text-theme-secondary/70"
-                    />
+                      value={departmentPreset}
+                      onChange={handleDepartmentSelect}
+                      aria-invalid={Boolean(fieldErrors.department)}
+                      className="min-h-[44px] w-full border border-theme-border-strong bg-theme-elevated px-3 py-2.5 text-sm text-theme-text"
+                    >
+                      <option value="">Select department</option>
+                      {DEPARTMENT_OPTIONS.map((department) => (
+                        <option key={department} value={department}>
+                          {department}
+                        </option>
+                      ))}
+                    </select>
+                    {departmentPreset === 'Other' && (
+                      <input
+                        id="join-department-other"
+                        name="department_other"
+                        type="text"
+                        placeholder="Enter your department / branch"
+                        value={departmentCustom}
+                        onChange={handleDepartmentCustomChange}
+                        aria-label="Custom department / branch"
+                        className="mt-2 min-h-[44px] w-full border border-theme-border-strong bg-theme-elevated px-3.5 py-2.5 text-sm text-theme-text placeholder:text-theme-secondary/70"
+                      />
+                    )}
+                    {fieldErrors.department && (
+                      <p className="mt-1 text-xs font-medium text-red-800 dark:text-red-400">
+                        {fieldErrors.department}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -407,17 +466,33 @@ export function JoinSection() {
                   >
                     College name
                   </label>
-                  <input
+                  <select
                     id="join-college"
                     name="college"
-                    type="text"
-                    autoComplete="organization"
-                    placeholder="Your college or university name"
-                    value={values.college}
-                    onChange={(e) => updateField('college', e.target.value)}
+                    value={collegePreset}
+                    onChange={handleCollegeSelect}
                     aria-invalid={Boolean(fieldErrors.college)}
-                    className="min-h-[44px] w-full border border-theme-border-strong bg-theme-elevated px-3.5 py-2.5 text-sm text-theme-text placeholder:text-theme-secondary/70"
-                  />
+                    className="min-h-[44px] w-full border border-theme-border-strong bg-theme-elevated px-3 py-2.5 text-sm text-theme-text"
+                  >
+                    {COLLEGE_OPTIONS.map((college) => (
+                      <option key={college} value={college}>
+                        {college}
+                      </option>
+                    ))}
+                    <option value="Other">Other</option>
+                  </select>
+                  {collegePreset === 'Other' && (
+                    <input
+                      id="join-college-other"
+                      name="college_other"
+                      type="text"
+                      placeholder="Enter your college name"
+                      value={collegeCustom}
+                      onChange={handleCollegeCustomChange}
+                      aria-label="Custom college name"
+                      className="mt-2 min-h-[44px] w-full border border-theme-border-strong bg-theme-elevated px-3.5 py-2.5 text-sm text-theme-text placeholder:text-theme-secondary/70"
+                    />
+                  )}
                   {fieldErrors.college && (
                     <p className="mt-1 text-xs font-medium text-red-800 dark:text-red-400">
                       {fieldErrors.college}

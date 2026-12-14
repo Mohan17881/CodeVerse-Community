@@ -360,6 +360,7 @@ def health():
 @app.post("/api/join", status_code=201)
 def join(payload: JoinPayload):
     college_name = payload.college_name or ""
+    reapplied = False
     try:
         with get_conn() as conn:
             with conn.cursor() as cur:
@@ -385,15 +386,64 @@ def join(payload: JoinPayload):
                 row = cur.fetchone()
             conn.commit()
     except psycopg.errors.UniqueViolation:
-        return JSONResponse(
-            status_code=409,
-            content={
-                "ok": False,
-                "code": "EMAIL_TAKEN",
-                "error": "This email address is already registered with CodeVerse.",
-                "fieldErrors": {"email": "This email address is already registered."},
-            },
-        )
+        # Existing email: pending/approved still conflict, but a rejected
+        # applicant may re-apply. The update below resets that same row to a
+        # fresh pending application (and the welcome email is resent below).
+        try:
+            with get_conn() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT id, status FROM applications WHERE email = %s",
+                        (payload.email,),
+                    )
+                    existing = cur.fetchone()
+                    if not existing or existing["status"] != "rejected":
+                        return JSONResponse(
+                            status_code=409,
+                            content={
+                                "ok": False,
+                                "code": "EMAIL_TAKEN",
+                                "error": "This email address is already registered with CodeVerse.",
+                                "fieldErrors": {
+                                    "email": "This email address is already registered."
+                                },
+                            },
+                        )
+                    cur.execute(
+                        """
+                        UPDATE applications
+                        SET full_name = %s, phone = %s, academic_year = %s,
+                            department = %s, college_name = %s,
+                            interests = %s::text[], motivation = %s,
+                            status = 'pending', created_at = CURRENT_TIMESTAMP
+                        WHERE id = %s
+                        RETURNING id, full_name, email, status
+                        """,
+                        (
+                            payload.full_name,
+                            payload.phone,
+                            payload.academic_year or "",
+                            payload.department or "",
+                            college_name,
+                            payload.interests,
+                            payload.motivation,
+                            existing["id"],
+                        ),
+                    )
+                    row = cur.fetchone()
+                conn.commit()
+            reapplied = True
+        except HTTPException:
+            raise
+        except Exception as exc:
+            print(f"[join] Re-application update failed: {exc}")
+            return JSONResponse(
+                status_code=500,
+                content={
+                    "ok": False,
+                    "error": "Failed to save your application. Please try again.",
+                },
+            )
     except HTTPException:
         raise
     except Exception as exc:
@@ -406,7 +456,7 @@ def join(payload: JoinPayload):
     # The application is saved; a failed email must not undo it.
     email_sent = send_welcome_email(payload.email, row["full_name"], WHATSAPP_INVITE_LINK)
 
-    return {
+    response_body = {
         "ok": True,
         "applicationId": row["id"],
         "id": row["id"],
@@ -419,6 +469,10 @@ def join(payload: JoinPayload):
         "whatsappUrl": WHATSAPP_INVITE_LINK or None,
         "whatsapp_url": WHATSAPP_INVITE_LINK or None,
     }
+    # Fresh inserts return 201 (decorator); a reset re-application returns 200.
+    if reapplied:
+        return JSONResponse(status_code=200, content=response_body)
+    return response_body
 
 
 @app.get("/api/events")
