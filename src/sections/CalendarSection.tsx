@@ -80,6 +80,26 @@ export function CalendarSection() {
 
   const selectedEvents = eventsByDate.get(selectedIso) ?? []
 
+  const nextUpcomingEvent = useMemo(() => {
+    const threshold = selectedIso > todayIso ? selectedIso : todayIso
+    return (
+      [...events]
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .find(
+          (eventItem) => eventItem.date >= threshold && eventItem.date !== selectedIso,
+        ) ?? null
+    )
+  }, [events, selectedIso, todayIso])
+
+  const handleJumpToEvent = (eventItem: EventItem) => {
+    const [year, month] = eventItem.date.split('-').map(Number)
+    if (year && month) {
+      setViewYear(year)
+      setViewMonth(month - 1)
+    }
+    setSelectedIso(eventItem.date)
+  }
+
   const handlePrevMonth = () => {
     if (viewMonth === 0) {
       setViewYear((y) => y - 1)
@@ -197,7 +217,11 @@ export function CalendarSection() {
                     type="button"
                     onClick={() => setSelectedIso(iso)}
                     aria-label={`${formatFullDate(iso)}${
-                      dayEvents.length > 0 ? `, ${dayEvents.length} events` : ', no scheduled events'
+                      dayEvents.length > 0
+                        ? `, ${dayEvents.length} ${dayEvents.length === 1 ? 'event' : 'events'}: ${
+                            dayEvents[0].title
+                          }${dayEvents[0].time ? ` at ${dayEvents[0].time}` : ''}`
+                        : ', no scheduled events'
                     }`}
                     aria-pressed={isSelected}
                     className={`group relative flex min-h-[48px] flex-col justify-between p-1.5 text-left transition-colors duration-150 min-[375px]:min-h-[54px] sm:min-h-[72px] sm:p-2.5 ${rightBorderClass} ${bottomBorderClass} ${
@@ -228,6 +252,24 @@ export function CalendarSection() {
                         </span>
                       )}
                     </div>
+
+                    {dayEvents.length > 0 && (
+                      <div className="mt-1 space-y-0.5" aria-hidden="true">
+                        {dayEvents.slice(0, 2).map((ev) => (
+                          <span
+                            key={ev.id}
+                            className="block truncate text-[9px] font-semibold leading-tight sm:text-[10px]"
+                          >
+                            {ev.time ? `${ev.title} · ${ev.time}` : ev.title}
+                          </span>
+                        ))}
+                        {dayEvents.length > 2 && (
+                          <span className="block text-[9px] font-semibold leading-tight sm:text-[10px]">
+                            +{dayEvents.length - 2} more
+                          </span>
+                        )}
+                      </div>
+                    )}
 
                     {dayEvents.length > 0 && (
                       <div className="mt-1 flex flex-wrap gap-1" aria-hidden="true">
@@ -331,22 +373,6 @@ export function CalendarSection() {
                     <p className="mt-3 text-sm leading-relaxed text-theme-secondary">
                       {eventItem.description}
                     </p>
-
-                    {eventItem.registrationUrl && (
-                      <div className="mt-4">
-                        <Button
-                          href={eventItem.registrationUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          variant="dark"
-                          className="w-full"
-                        >
-                          <span>Register</span>
-                          <span aria-hidden="true">↗</span>
-                          <span className="sr-only"> (opens in new tab)</span>
-                        </Button>
-                      </div>
-                    )}
                   </li>
                 ))}
               </ul>
@@ -355,16 +381,85 @@ export function CalendarSection() {
                 <p className="font-display text-lg font-bold tracking-tight text-theme-text">
                   No events scheduled for this date.
                 </p>
-                <p className="mt-2 text-sm leading-relaxed text-theme-secondary">
-                  Upcoming workshops, hackathons, competitions, and technical sessions will appear
-                  on the calendar once confirmed.
-                </p>
-                <div className="mt-6">
-                  <Button href="#join" variant="lime" className="w-full sm:w-auto">
-                    <span>Get notified via Join</span>
-                    <span aria-hidden="true">↗</span>
-                  </Button>
-                </div>
+                {nextUpcomingEvent ? (
+                  <div className="mt-5 border border-ink p-4 dark:border-theme-border dark:bg-theme-elevated">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-theme-secondary">
+                      Next upcoming event
+                    </p>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                      <span
+                        className={`border px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.08em] ${CATEGORY_COLOR_MAP[nextUpcomingEvent.category].badgeClass}`}
+                      >
+                        {nextUpcomingEvent.category}
+                      </span>
+                      {nextUpcomingEvent.isDemo && (
+                        <span className="border border-theme-border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-theme-secondary">
+                          Demo
+                        </span>
+                      )}
+                    </div>
+
+                    <h4 className="mt-3 font-display text-lg font-bold tracking-tight text-theme-text">
+                      {nextUpcomingEvent.title}
+                    </h4>
+
+                    <div className="mt-2 space-y-1 text-xs font-medium text-theme-secondary">
+                      <p className="flex items-center gap-1.5">
+                        <CalendarIcon
+                          className="neon-icon-glyph h-3.5 w-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>{formatFullDate(nextUpcomingEvent.date)}</span>
+                      </p>
+                      {nextUpcomingEvent.time && (
+                        <p className="flex items-center gap-1.5">
+                          <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>{nextUpcomingEvent.time}</span>
+                        </p>
+                      )}
+                      {nextUpcomingEvent.location && (
+                        <p className="flex items-center gap-1.5">
+                          <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>{nextUpcomingEvent.location}</span>
+                        </p>
+                      )}
+                    </div>
+
+                    {nextUpcomingEvent.description && (
+                      <p className="mt-3 text-sm leading-relaxed text-theme-secondary">
+                        {nextUpcomingEvent.description}
+                      </p>
+                    )}
+
+                    <div className="mt-4">
+                      <Button
+                        variant="dark"
+                        className="w-full"
+                        onClick={() => handleJumpToEvent(nextUpcomingEvent)}
+                      >
+                        <span>Jump to event date</span>
+                        <span aria-hidden="true">↗</span>
+                        <span className="sr-only">
+                          {' '}
+                          (shows {formatFullDate(nextUpcomingEvent.date)} on the calendar)
+                        </span>
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <p className="mt-2 text-sm leading-relaxed text-theme-secondary">
+                      Upcoming workshops, hackathons, competitions, and technical sessions will
+                      appear on the calendar once confirmed.
+                    </p>
+                    <div className="mt-6">
+                      <Button href="#join" variant="lime" className="w-full sm:w-auto">
+                        <span>Get notified via Join</span>
+                        <span aria-hidden="true">↗</span>
+                      </Button>
+                    </div>
+                  </>
+                )}
               </div>
             )}
           </aside>

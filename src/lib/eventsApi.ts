@@ -11,6 +11,8 @@ interface ApiEventRow {
   description?: string | null
   registration_link?: string | null
   registrationUrl?: string | null
+  image_url?: string | null
+  imageUrl?: string | null
 }
 
 function toEventCategory(value: unknown): EventCategory {
@@ -31,6 +33,7 @@ function mapEventRow(row: ApiEventRow): EventItem | null {
     category: toEventCategory(row.category),
     description: row.description ?? '',
     registrationUrl: row.registration_link ?? row.registrationUrl ?? undefined,
+    imageUrl: row.image_url?.trim() || row.imageUrl?.trim() || undefined,
   }
 }
 

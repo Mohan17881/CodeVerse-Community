@@ -73,8 +73,8 @@ app = FastAPI(title="CodeVerse API")
 _default_origins = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
-    "http://localhost:5174",
-    "http://127.0.0.1:5174",
+    "http://localhost:3001",
+    "http://127.0.0.1:3001",
     "http://localhost:4173",
     "http://127.0.0.1:4173",
 ]
@@ -233,12 +233,24 @@ class EventPayload(BaseModel):
         max_length=255,
         validation_alias=AliasChoices("registration_link", "registrationUrl"),
     )
+    image_url: Optional[str] = Field(
+        default=None,
+        max_length=2048,
+        validation_alias=AliasChoices("image_url", "imageUrl"),
+    )
     is_confirmed: bool = True
 
     @field_validator("title", "category", mode="before")
     @classmethod
     def _clean_required_text(cls, v):
         return " ".join(str(v).split()).strip() if isinstance(v, str) else v
+
+    @field_validator("image_url", mode="before")
+    @classmethod
+    def _clean_image_url(cls, v):
+        if isinstance(v, str):
+            return v.strip() or None
+        return v
 
 
 class ApplicationStatusUpdate(BaseModel):
@@ -415,7 +427,8 @@ def list_events():
                 cur.execute(
                     """
                     SELECT id, title, category, event_date, event_time,
-                           description, registration_link, is_confirmed, created_at
+                           description, registration_link, image_url,
+                           is_confirmed, created_at
                     FROM events
                     WHERE is_confirmed IS TRUE
                     ORDER BY event_date ASC, created_at ASC
@@ -496,8 +509,8 @@ def admin_create_event(payload: EventPayload, _: None = Depends(require_admin)):
                     """
                     INSERT INTO events
                         (title, category, event_date, event_time, description,
-                         registration_link, is_confirmed)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                         registration_link, is_confirmed, image_url)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                     RETURNING *
                     """,
                     (
@@ -508,6 +521,7 @@ def admin_create_event(payload: EventPayload, _: None = Depends(require_admin)):
                         payload.description,
                         payload.registration_link,
                         payload.is_confirmed,
+                        payload.image_url,
                     ),
                 )
                 row = cur.fetchone()
@@ -532,7 +546,8 @@ def admin_update_event(
                     UPDATE events
                     SET title = %s, category = %s, event_date = %s,
                         event_time = %s, description = %s,
-                        registration_link = %s, is_confirmed = %s
+                        registration_link = %s, is_confirmed = %s,
+                        image_url = %s
                     WHERE id = %s
                     RETURNING *
                     """,
@@ -544,6 +559,7 @@ def admin_update_event(
                         payload.description,
                         payload.registration_link,
                         payload.is_confirmed,
+                        payload.image_url,
                         event_id,
                     ),
                 )

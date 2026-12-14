@@ -108,26 +108,6 @@ export function EventsSection() {
                     </p>
                   </div>
                 </div>
-
-                {eventItem.registrationUrl ? (
-                  <div className="border-t border-theme-border p-6 pt-4">
-                    <Button
-                      href={eventItem.registrationUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      variant="dark"
-                      className="w-full"
-                    >
-                      <span>Register</span>
-                      <span aria-hidden="true">↗</span>
-                      <span className="sr-only"> (opens in new tab)</span>
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="border-t border-theme-border px-6 py-4 text-xs font-semibold uppercase tracking-[0.1em] text-theme-secondary">
-                    Registration link pending
-                  </div>
-                )}
               </article>
             ))}
           </div>
