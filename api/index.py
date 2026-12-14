@@ -17,15 +17,19 @@ import os
 import re
 import secrets
 import smtplib
+import time
+from collections import defaultdict, deque
 from datetime import date, datetime
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from html import escape as html_escape
 from typing import Optional
+from urllib.parse import urlparse
 
 import psycopg
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -103,7 +107,8 @@ _default_origins = [
 _env_origins: list[str] = []
 for _raw_origin in os.getenv("ALLOWED_ORIGINS", "").split(","):
     _origin = _raw_origin.strip().rstrip("/")
-    if _origin and _origin not in _env_origins:
+    # Never allow a wildcard origin to be enabled silently via env config.
+    if _origin and _origin != "*" and _origin not in _env_origins:
         _env_origins.append(_origin)
 _allowed_origins = list(dict.fromkeys([*_env_origins, *_default_origins]))
 app.add_middleware(
@@ -131,6 +136,34 @@ def serialize_row(row: dict) -> dict:
     return out
 
 
+# ---------------------------------------------------------------------------
+# In-memory per-IP rate limiting. Counters live per serverless instance and
+# are not shared across instances; this still throttles bursts and slows
+# admin-key guessing and form spam. Use an external limiter for strict limits.
+# ---------------------------------------------------------------------------
+
+_REQUEST_LOG: dict[str, deque] = defaultdict(deque)
+
+
+def _client_ip(request: Request) -> str:
+    forwarded_for = request.headers.get("x-forwarded-for", "")
+    if forwarded_for:
+        return forwarded_for.split(",")[0].strip() or "unknown"
+    return request.client.host if request.client else "unknown"
+
+
+def _is_rate_limited(key: str, limit: int, window_seconds: int) -> bool:
+    now = time.monotonic()
+    bucket = _REQUEST_LOG[key]
+    cutoff = now - window_seconds
+    while bucket and bucket[0] <= cutoff:
+        bucket.popleft()
+    if len(bucket) >= limit:
+        return True
+    bucket.append(now)
+    return False
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     # Keep the shape the Join form already renders (error + fieldErrors) for /api/join.
@@ -155,10 +188,14 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
                 "fieldErrors": field_errors,
             },
         )
-    return JSONResponse(status_code=422, content={"detail": exc.errors()})
+    return JSONResponse(
+        status_code=422, content={"detail": jsonable_encoder(exc.errors())}
+    )
 
 
-def require_admin(x_admin_key: Optional[str] = Header(default=None)) -> None:
+def require_admin(request: Request, x_admin_key: Optional[str] = Header(default=None)) -> None:
+    if _is_rate_limited(f"admin:{_client_ip(request)}", limit=60, window_seconds=60):
+        raise HTTPException(status_code=429, detail="Too many requests.")
     if not ADMIN_SECRET_KEY:
         raise HTTPException(status_code=500, detail="Admin access is not configured on the server.")
     if not x_admin_key or not secrets.compare_digest(x_admin_key, ADMIN_SECRET_KEY):
@@ -274,6 +311,16 @@ class EventPayload(BaseModel):
             return v.strip() or None
         return v
 
+    @field_validator("image_url", "registration_link")
+    @classmethod
+    def _validate_https_url(cls, v):
+        if v is None or v == "":
+            return None
+        parsed = urlparse(v)
+        if parsed.scheme != "https" or not parsed.netloc or " " in v:
+            raise ValueError("Must be a valid https:// URL.")
+        return v
+
 
 class ApplicationStatusUpdate(BaseModel):
     status: str
@@ -377,7 +424,16 @@ def health():
 
 
 @app.post("/api/join", status_code=201)
-def join(payload: JoinPayload):
+def join(payload: JoinPayload, request: Request):
+    if _is_rate_limited(f"join:{_client_ip(request)}", limit=10, window_seconds=600):
+        return JSONResponse(
+            status_code=429,
+            content={
+                "ok": False,
+                "code": "RATE_LIMITED",
+                "error": "Too many requests. Please try again later.",
+            },
+        )
     college_name = payload.college_name or ""
     reapplied = False
     try:
