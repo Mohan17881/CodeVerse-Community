@@ -40,7 +40,26 @@ DATABASE_URL = os.getenv("DATABASE_URL", "")
 GMAIL_USER = os.getenv("GMAIL_USER", "").strip()
 # Gmail app passwords are often pasted in space-separated groups; normalize.
 GMAIL_APP_PASSWORD = "".join(os.getenv("GMAIL_APP_PASSWORD", "").split())
-WHATSAPP_INVITE_LINK = os.getenv("WHATSAPP_INVITE_LINK", "").strip()
+_DEFAULT_WHATSAPP_INVITE_LINK = "https://chat.whatsapp.com/LpEdiVhp3UE2unG4pMVlUV"
+
+
+def _normalize_whatsapp_link(value: str) -> str:
+    """Return a full https WhatsApp invite URL.
+
+    Bare slugs/placeholders from earlier configs (e.g. "codeverseCommunity")
+    are not usable invite URLs, so they fall back to the official link.
+    """
+    link = (value or "").strip().strip('"').strip()
+    if not link or ("whatsapp.com/" not in link and "wa.me/" not in link):
+        return _DEFAULT_WHATSAPP_INVITE_LINK
+    if link.startswith("http://"):
+        return "https://" + link[len("http://") :]
+    if not link.startswith("https://"):
+        return "https://" + link
+    return link
+
+
+WHATSAPP_INVITE_LINK = _normalize_whatsapp_link(os.getenv("WHATSAPP_INVITE_LINK", ""))
 ADMIN_SECRET_KEY = os.getenv("ADMIN_SECRET_KEY", "")
 
 PHONE_REGEX = re.compile(r"^[0-9]{7,15}$")

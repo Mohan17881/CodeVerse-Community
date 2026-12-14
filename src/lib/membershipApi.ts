@@ -31,13 +31,31 @@ const ENV_WHATSAPP_URL = (
   import.meta.env.VITE_WHATSAPP_INVITE_URL ?? ''
 ).trim()
 
+const FALLBACK_WHATSAPP_URL = 'https://chat.whatsapp.com/LpEdiVhp3UE2unG4pMVlUV'
+
+/**
+ * Always return a full https WhatsApp invite URL. Bare slugs/placeholders
+ * (e.g. "codeverseCommunity") would navigate to a relative in-app route,
+ * so they fall back to the official community invite link.
+ */
+export function normalizeWhatsappUrl(value: unknown): string {
+  if (typeof value !== 'string') return FALLBACK_WHATSAPP_URL
+  const link = value.trim().replace(/^"|"$/g, '')
+  if (!link || (!link.includes('whatsapp.com/') && !link.includes('wa.me/'))) {
+    return FALLBACK_WHATSAPP_URL
+  }
+  if (link.startsWith('http://')) return `https://${link.slice('http://'.length)}`
+  if (!link.startsWith('https://')) return `https://${link}`
+  return link
+}
+
 export function isMembershipBackendConfigured(): boolean {
   // Same-origin FastAPI backend: always routed via /api (Vite proxy in dev).
   return true
 }
 
 export function getConfiguredWhatsappUrl(): string {
-  return ENV_WHATSAPP_URL
+  return normalizeWhatsappUrl(ENV_WHATSAPP_URL)
 }
 
 export function normalizePhoneInput(phone: string): string {
@@ -115,12 +133,7 @@ export async function submitMembershipApplication(
         email: String(result.email ?? payload.email),
         status: normalizeStatus(result.status),
         emailSent: Boolean(result.emailSent ?? result.email_sent),
-        whatsappUrl:
-          typeof result.whatsappUrl === 'string'
-            ? result.whatsappUrl
-            : typeof result.whatsapp_url === 'string'
-              ? result.whatsapp_url
-              : null,
+        whatsappUrl: normalizeWhatsappUrl(result.whatsappUrl ?? result.whatsapp_url),
       }
     }
 
