@@ -67,16 +67,26 @@ ALLOWED_STATUSES = {"pending", "approved", "rejected"}
 
 app = FastAPI(title="CodeVerse API")
 
+# Local dev origins are always combined with ALLOWED_ORIGINS (deduped, env
+# first) so local development never breaks. In production on Vercel, set
+# ALLOWED_ORIGINS to the site and admin dashboard URLs.
 _default_origins = [
-    "http://127.0.0.1:5173",
     "http://localhost:5173",
-    "http://127.0.0.1:4173",
+    "http://127.0.0.1:5173",
+    "http://localhost:5174",
+    "http://127.0.0.1:5174",
     "http://localhost:4173",
+    "http://127.0.0.1:4173",
 ]
-_env_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
+_env_origins: list[str] = []
+for _raw_origin in os.getenv("ALLOWED_ORIGINS", "").split(","):
+    _origin = _raw_origin.strip().rstrip("/")
+    if _origin and _origin not in _env_origins:
+        _env_origins.append(_origin)
+_allowed_origins = list(dict.fromkeys([*_env_origins, *_default_origins]))
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=_env_origins or _default_origins,
+    allow_origins=_allowed_origins,
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
