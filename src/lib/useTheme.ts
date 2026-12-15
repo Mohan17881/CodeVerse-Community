@@ -17,30 +17,24 @@ function applyThemeToDom(theme: Theme) {
 }
 
 function getInitialTheme(): Theme {
-  if (typeof document === 'undefined') return 'light'
-  return document.documentElement.classList.contains('dark') ? 'dark' : 'light'
+  try {
+    const stored = localStorage.getItem(THEME_STORAGE_KEY)
+    if (stored === 'dark' || stored === 'light') return stored
+  } catch {
+    // Storage blocked; fall through to the dark default
+  }
+  // First-time visitors always start in dark mode, regardless of the
+  // device's prefers-color-scheme. The navbar toggle persists a choice
+  // to localStorage, which takes precedence above.
+  return 'dark'
 }
 
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>(getInitialTheme)
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
-
-    const handleSystemChange = (event: MediaQueryListEvent) => {
-      try {
-        if (localStorage.getItem(THEME_STORAGE_KEY)) return
-      } catch {
-        // Storage blocked; follow system preference
-      }
-      const next: Theme = event.matches ? 'dark' : 'light'
-      applyThemeToDom(next)
-      setTheme(next)
-    }
-
-    mediaQuery.addEventListener('change', handleSystemChange)
-    return () => mediaQuery.removeEventListener('change', handleSystemChange)
-  }, [])
+    applyThemeToDom(theme)
+  }, [theme])
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => {
