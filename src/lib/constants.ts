@@ -28,10 +28,10 @@ export const SITE_META = {
 
 export const NAV_ITEMS: NavLinkItem[] = [
   { label: 'Home', href: '#home', sectionId: 'home' },
-  { label: 'About', href: '#about', sectionId: 'about' },
-  { label: 'Pillars', href: '#pillars', sectionId: 'pillars' },
+  { label: 'Journey', href: '#journey', sectionId: 'journey' },
   { label: 'Events', href: '#events', sectionId: 'events' },
   { label: 'Calendar', href: '#calendar', sectionId: 'calendar' },
+  { label: 'Team', href: '#team', sectionId: 'team' },
   { label: 'Contact', href: '#contact', sectionId: 'contact' },
   { label: 'Join', href: '#join', sectionId: 'join', isPrimary: true },
 ]

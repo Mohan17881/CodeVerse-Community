@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { AlertCircle, Check, CheckCircle2, Loader2 } from 'lucide-react'
 import {
   ACADEMIC_YEAR_OPTIONS,
@@ -7,6 +7,7 @@ import {
   INTEREST_OPTIONS,
   JOIN_EXPECTATIONS,
 } from '../data/membership'
+import { START_STEP_EVENT, START_STEP_OPTIONS } from '../data/journey'
 import { JOIN_CONTENT } from '../data/site'
 import {
   getConfiguredWhatsappUrl,
@@ -55,6 +56,21 @@ export function JoinSection() {
   const [departmentCustom, setDepartmentCustom] = useState('')
   const [collegePreset, setCollegePreset] = useState<string>(COLLEGE_OPTIONS[0])
   const [collegeCustom, setCollegeCustom] = useState('')
+  const [startStep, setStartStep] = useState('')
+
+  useEffect(() => {
+    const handleStartStep = (event: Event) => {
+      const detail = (event as CustomEvent<number>).detail
+      const option =
+        detail >= 1 && detail <= START_STEP_OPTIONS.length
+          ? START_STEP_OPTIONS[detail - 1]
+          : undefined
+      if (option) setStartStep(option)
+    }
+
+    window.addEventListener(START_STEP_EVENT, handleStartStep)
+    return () => window.removeEventListener(START_STEP_EVENT, handleStartStep)
+  }, [])
 
   const updateField = <K extends keyof FormValues>(key: K, value: FormValues[K]) => {
     setValues((prev) => ({ ...prev, [key]: value }))
@@ -152,6 +168,11 @@ export function JoinSection() {
 
     setSubmitting(true)
 
+    const motivationText = values.motivation.trim()
+    const motivationWithStep = startStep
+      ? `[Wants to start at: ${startStep}]${motivationText ? `\n${motivationText}` : ''}`
+      : motivationText
+
     const response = await submitMembershipApplication({
       full_name: values.full_name.trim(),
       email: values.email.trim().toLowerCase(),
@@ -160,7 +181,7 @@ export function JoinSection() {
       academic_year: values.academic_year.trim(),
       department: values.department.trim(),
       interests: values.interests,
-      motivation: values.motivation.trim(),
+      motivation: motivationWithStep.slice(0, 1500),
     })
 
     setSubmitting(false)
@@ -185,6 +206,7 @@ export function JoinSection() {
     setDepartmentCustom('')
     setCollegePreset(COLLEGE_OPTIONS[0])
     setCollegeCustom('')
+    setStartStep('')
   }
 
   const resolvedWhatsappUrl = successResult?.whatsappUrl || getConfiguredWhatsappUrl()
@@ -537,6 +559,43 @@ export function JoinSection() {
                 </div>
 
                 <div>
+                  <p
+                    id="join-start-step-label"
+                    className="mb-2 block text-xs font-semibold uppercase tracking-[0.08em] text-theme-text"
+                  >
+                    Where do you want to start? (Optional)
+                  </p>
+                  <div
+                    role="radiogroup"
+                    aria-labelledby="join-start-step-label"
+                    className="flex flex-wrap gap-2"
+                  >
+                    {START_STEP_OPTIONS.map((option) => {
+                      const selected = startStep === option
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          onClick={() =>
+                            setStartStep((prev) => (prev === option ? '' : option))
+                          }
+                          className={`inline-flex min-h-[44px] items-center gap-1.5 border px-3.5 text-xs font-semibold uppercase tracking-[0.06em] transition-all duration-150 ${
+                            selected
+                              ? 'neon-btn-primary border-ink bg-lime text-ink'
+                              : 'border-theme-border bg-theme-elevated text-theme-text hover:border-ink dark:text-theme-secondary dark:hover:border-lime dark:hover:text-theme-text'
+                          }`}
+                        >
+                          {selected && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
+                          <span>{option}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <div>
                   <label
                     htmlFor="join-motivation"
                     className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-theme-text"
@@ -574,6 +633,10 @@ export function JoinSection() {
                       </>
                     )}
                   </Button>
+                  <p className="mt-3 text-xs leading-relaxed text-theme-secondary">
+                    Your details are used only to review your application and to contact you about
+                    CodeVerse.
+                  </p>
                 </div>
               </form>
             )}

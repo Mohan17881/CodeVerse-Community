@@ -5,6 +5,7 @@ export type EventCategory =
   | 'Technical Session'
   | 'Webinar'
   | 'Community Meetup'
+  | 'Open Source'
 
 export interface EventItem {
   id: string
@@ -22,12 +23,12 @@ export interface EventItem {
 }
 
 export const EVENTS_HEADER = {
-  label: '03 / EVENTS',
-  heading: 'Where ideas turn into action.',
+  label: '05 / EVENTS',
+  heading: 'What is coming up, step by step.',
 } as const
 
 export const CALENDAR_HEADER = {
-  label: '04 / CALENDAR',
+  label: '06 / CALENDAR',
   heading: 'Monthly community schedule.',
 } as const
 
@@ -38,6 +39,7 @@ export const EVENT_CATEGORIES: EventCategory[] = [
   'Technical Session',
   'Webinar',
   'Community Meetup',
+  'Open Source',
 ]
 
 export const CATEGORY_COLOR_MAP: Record<
@@ -79,6 +81,12 @@ export const CATEGORY_COLOR_MAP: Record<
     badgeClass:
       'bg-stone-200 border-stone-700 text-ink dark:border-theme-border dark:bg-theme-elevated dark:text-theme-text',
     label: 'Community Meetups',
+  },
+  'Open Source': {
+    dotClass: 'bg-violet-600',
+    badgeClass:
+      'bg-violet-100 border-violet-800 text-violet-950 dark:border-violet-500/50 dark:bg-violet-950/40 dark:text-violet-200',
+    label: 'Open Source',
   },
 }
 

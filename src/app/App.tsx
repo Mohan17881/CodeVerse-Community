@@ -1,12 +1,15 @@
 import { Footer } from '../components/layout/Footer'
 import { Navbar } from '../components/layout/Navbar'
-import { AboutSection } from '../sections/AboutSection'
-import { ActivitiesSection } from '../sections/ActivitiesSection'
+import { AudienceSection } from '../sections/AudienceSection'
 import { CalendarSection } from '../sections/CalendarSection'
 import { ContactSection } from '../sections/ContactSection'
 import { EventsSection } from '../sections/EventsSection'
+import { GapSection } from '../sections/GapSection'
 import { HomeHero } from '../sections/HomeHero'
 import { JoinSection } from '../sections/JoinSection'
+import { JourneySection } from '../sections/JourneySection'
+import { StayCurrentSection } from '../sections/StayCurrentSection'
+import { TeamSection } from '../sections/TeamSection'
 
 export default function App() {
   return (
@@ -22,10 +25,13 @@ export default function App() {
 
       <main id="main-content" className="flex-1">
         <HomeHero />
-        <AboutSection />
-        <ActivitiesSection />
+        <GapSection />
+        <JourneySection />
+        <StayCurrentSection />
+        <AudienceSection />
         <EventsSection />
         <CalendarSection />
+        <TeamSection />
         <JoinSection />
         <ContactSection />
       </main>

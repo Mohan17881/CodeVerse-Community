@@ -1,42 +1,20 @@
-export interface PrincipleItem {
-  title: string
-  description: string
-}
-
 export const HERO_CONTENT = {
-  eyebrow: 'A STUDENT-DRIVEN TECHNOLOGY COMMUNITY',
-  headlineTop: "Don't just learn",
-  headlineMiddle: 'technology.',
-  headlineAccent: 'Build with it.',
-  description:
-    'A community for curious students to explore technology, collaborate, and turn ideas into real projects.',
-  primaryCta: 'Join the community',
-  secondaryCta: 'Explore events',
-  identityWords: ['BUILD.', 'LEARN.', 'SHIP.'] as const,
-  identityCaption: 'TECHNOLOGY · COMMUNITY · COLLABORATION',
+  eyebrow: 'A STUDENT-DRIVEN TECHNOLOGY COMMUNITY · KITS',
+  headlineTop: 'From “how does it work?”',
+  headlineAccent: 'to “I built it.”',
+  description: 'Four steps that take you from theory to real code, together with other students.',
+  primaryCta: 'See the 4 steps',
+  secondaryCta: 'Join',
+  helperLine: 'No experience needed · Start at any step',
 } as const
 
-export const ABOUT_CONTENT = {
-  label: '01 / ABOUT US',
-  heading: "More than learning. It's about building.",
-  description:
-    "Technology moves fast. Learning it shouldn't happen alone. CodeVerse brings students together to explore ideas, share knowledge, experiment with technology and create things that matter.",
-  principles: [
-    {
-      title: 'Learn',
-      description: 'Explore new technologies, understand concepts and learn from peers.',
-    },
-    {
-      title: 'Build',
-      description: 'Turn knowledge into projects, experiments and practical solutions.',
-    },
-    {
-      title: 'Collaborate',
-      description: 'Work together, share ideas and contribute to the developer community.',
-    },
-  ] satisfies PrincipleItem[],
+export const TEAM_CONTENT = {
+  label: '07 / THE TEAM',
+  heading: 'Who is behind CodeVerse.',
+  description: 'CodeVerse is student-led, and we are building the team and faculty support around it.',
   initiator: {
-    quote: 'Building CodeVerse, one idea at a time.',
+    quote:
+      'Students learn a lot of theory but rarely see how technology really works. CodeVerse is how we close that gap.',
     motto: 'Learn, build, ship, together.',
     name: 'Mohana Krishna Doddi',
     role: 'Community Initiator',
@@ -47,21 +25,26 @@ export const ABOUT_CONTENT = {
       { label: 'mohankrishna178@gmail.com', href: 'mailto:mohankrishna178@gmail.com' },
     ],
   },
+  // TODO: Add the faculty coordinator name and designation once confirmed.
+  facultyCoordinator: {
+    name: '',
+    designation: '',
+  },
 } as const
 
 export const JOIN_CONTENT = {
-  label: '05 / GET INVOLVED',
-  heading: 'Your next idea starts here.',
+  label: '08 / GET INVOLVED',
+  heading: 'Pick your starting step.',
   description:
-    "You don't need to know everything to get started. Bring your curiosity, willingness to learn and passion for building.",
+    "You don't need to know everything to get started. Choose where you want to begin and we will help you from there.",
   secondaryText: 'Learn together. Build together. Grow together.',
 } as const
 
 export const CONTACT_CONTENT = {
-  label: '06 / CONTACT',
-  heading: 'Questions, ideas, or collaboration.',
+  label: '09 / CONTACT',
+  heading: 'Propose a session or collaborate with us.',
   description:
-    'Have a workshop idea, want to collaborate on a student session, or ask about CodeVerse? Reach out directly.',
+    'Have a session idea, want to collaborate, or have a question about CodeVerse? Reach out directly.',
 } as const
 
 export const FOOTER_CONTENT = {

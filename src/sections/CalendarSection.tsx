@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Clock, MapPin } from 'lucide-react'
 import {
   CALENDAR_HEADER,
@@ -15,10 +15,10 @@ import { SectionHeading } from '../components/ui/SectionHeading'
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
 
 const LEGEND_CATEGORIES: EventCategory[] = [
+  'Technical Session',
   'Workshop',
   'Hackathon',
-  'Competition',
-  'Technical Session',
+  'Open Source',
 ]
 
 function toIsoDate(year: number, monthIndex: number, day: number): string {
@@ -123,6 +123,23 @@ export function CalendarSection() {
     setViewMonth(today.getMonth())
     setSelectedIso(todayIso)
   }
+
+  const hasJumpedToNextEventRef = useRef(false)
+
+  useEffect(() => {
+    if (hasJumpedToNextEventRef.current) return
+    if (events.length === 0) return
+    hasJumpedToNextEventRef.current = true
+
+    if (eventsByDate.has(todayIso)) return
+
+    const [nextEvent] = [...events]
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .filter((eventItem) => eventItem.date > todayIso)
+    if (!nextEvent) return
+
+    handleJumpToEvent(nextEvent)
+  }, [events, eventsByDate, todayIso])
 
   return (
     <section

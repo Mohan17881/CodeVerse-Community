@@ -1,6 +1,6 @@
 import { useEffect, useRef, type PointerEvent } from 'react'
 import { Code2, Globe, Mail } from 'lucide-react'
-import { ABOUT_CONTENT } from '../../data/site'
+import { TEAM_CONTENT } from '../../data/site'
 import { BRAND_ASSETS } from '../../lib/constants'
 
 function ProfileLinkIcon({ label }: { label: string }) {
@@ -98,11 +98,11 @@ export function InitiatorProfileCard() {
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 translate-x-1.5 translate-y-1.5 border border-ink bg-lime transition-transform duration-300 ease-out group-hover/card:translate-x-2.5 group-hover/card:translate-y-2.5 dark:border-lime motion-reduce:group-hover/card:translate-x-1.5 motion-reduce:group-hover/card:translate-y-1.5"
             />
-            {ABOUT_CONTENT.initiator.photoUrl ? (
+            {TEAM_CONTENT.initiator.photoUrl ? (
               <div className="relative h-36 w-36 overflow-hidden border border-ink bg-theme-elevated dark:border-theme-border sm:h-[180px] sm:w-[180px]">
                 <img
-                  src={ABOUT_CONTENT.initiator.photoUrl}
-                  alt={ABOUT_CONTENT.initiator.name}
+                  src={TEAM_CONTENT.initiator.photoUrl}
+                  alt={TEAM_CONTENT.initiator.name}
                   width={748}
                   height={748}
                   loading="lazy"
@@ -141,25 +141,25 @@ export function InitiatorProfileCard() {
                 className="inline-block h-2 w-2 shrink-0 border border-theme-border-strong bg-lime transition-transform duration-200 group-hover/card:scale-125"
               />
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-theme-secondary">
-                {ABOUT_CONTENT.initiator.role}
+                {TEAM_CONTENT.initiator.role}
               </p>
             </div>
 
             <h3 className="mt-3 font-display text-xl font-bold leading-snug tracking-tight text-theme-text min-[375px]:text-2xl sm:text-3xl">
-              &ldquo;{ABOUT_CONTENT.initiator.quote}&rdquo;
+              &ldquo;{TEAM_CONTENT.initiator.quote}&rdquo;
             </h3>
 
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
               <p className="inline-block border border-ink bg-lime px-3 py-1 font-display text-sm font-bold tracking-tight text-ink sm:text-base">
-                {ABOUT_CONTENT.initiator.motto}
+                {TEAM_CONTENT.initiator.motto}
               </p>
               <p className="font-display text-base font-bold tracking-tight text-theme-text sm:text-lg">
-                {ABOUT_CONTENT.initiator.name}
+                {TEAM_CONTENT.initiator.name}
               </p>
             </div>
 
             <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-theme-border pt-5">
-              {ABOUT_CONTENT.initiator.links.map((link) => {
+              {TEAM_CONTENT.initiator.links.map((link) => {
                 const isExternal = link.href.startsWith('http')
                 return (
                   <a

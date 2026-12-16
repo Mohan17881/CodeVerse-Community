@@ -1,5 +1,5 @@
 import { Mail } from 'lucide-react'
-import { ABOUT_CONTENT, CONTACT_CONTENT } from '../data/site'
+import { TEAM_CONTENT, CONTACT_CONTENT } from '../data/site'
 import { SITE_META } from '../lib/constants'
 import { useReveal } from '../lib/useReveal'
 import { Button } from '../components/ui/Button'
@@ -31,9 +31,9 @@ export function ContactSection() {
               Direct Contact
             </p>
             <p className="mt-2 font-display text-xl font-bold tracking-tight text-theme-text">
-              {ABOUT_CONTENT.initiator.name}
+              {TEAM_CONTENT.initiator.name}
             </p>
-            <p className="mt-1 text-sm text-theme-secondary">{ABOUT_CONTENT.initiator.role}</p>
+            <p className="mt-1 text-sm text-theme-secondary">{TEAM_CONTENT.initiator.role}</p>
 
             <div className="mt-5">
               <Button href={`mailto:${SITE_META.email}`} variant="dark" className="w-full sm:w-auto">

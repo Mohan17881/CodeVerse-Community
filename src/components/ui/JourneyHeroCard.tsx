@@ -1,7 +1,7 @@
 import { useEffect, useRef, type PointerEvent } from 'react'
-import { BRAND_ASSETS } from '../../lib/constants'
+import { JOURNEY_STEPS } from '../../data/journey'
 
-export function HolographicHeroCard() {
+export function JourneyHeroCard() {
   const cardRef = useRef<HTMLDivElement | null>(null)
   const rafRef = useRef<number | null>(null)
   const interactiveRef = useRef(false)
@@ -89,7 +89,7 @@ export function HolographicHeroCard() {
           <div className="relative z-10 flex flex-col justify-between p-5 min-[375px]:p-6 sm:p-8">
             <div className="flex items-center justify-between gap-4">
               <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-light">
-                CODEVERSE COLLECTIVE
+                THE CODEVERSE PATH
               </span>
               <span
                 aria-hidden="true"
@@ -97,29 +97,45 @@ export function HolographicHeroCard() {
               />
             </div>
 
-            <div className="my-5 flex items-center justify-center min-[375px]:my-7 sm:my-9">
-              <img
-                src={BRAND_ASSETS.logoDark}
-                alt="CodeVerse: Build. Learn. Ship. Together."
-                width={1000}
-                height={360}
-                fetchPriority="high"
-                className="h-auto w-full object-contain mix-blend-lighten"
-              />
-            </div>
+            <ol className="my-6 space-y-2.5 min-[375px]:my-8">
+              {JOURNEY_STEPS.map((stepItem, index) => {
+                const isFinalStep = index === JOURNEY_STEPS.length - 1
+                return (
+                  <li
+                    key={stepItem.step}
+                    style={{ marginLeft: `${index * 1.1}rem` }}
+                    className={`flex items-center gap-3 border p-3 ${
+                      isFinalStep
+                        ? 'border-lime bg-lime/15'
+                        : 'border-white/10 bg-white/[0.03]'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-lime bg-lime font-display text-xs font-bold text-ink"
+                    >
+                      {stepItem.step}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block font-display text-sm font-bold tracking-tight text-canvas sm:text-base">
+                        {stepItem.name}
+                      </span>
+                      <span className="block text-xs italic leading-snug text-muted-light sm:text-[13px]">
+                        “{stepItem.kidLine}”
+                      </span>
+                    </span>
+                  </li>
+                )
+              })}
+            </ol>
 
             <figcaption className="border-t border-white/15 pt-4">
               <p className="font-display text-xs font-bold uppercase tracking-[0.12em] text-canvas sm:text-sm">
-                STUDENT-DRIVEN TECH COMMUNITY
+                FOUR STEPS. ONE COMMUNITY.
               </p>
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="font-display text-[11px] font-semibold uppercase tracking-[0.12em] text-lime sm:text-xs">
-                  BUILD. LEARN. SHIP. TOGETHER.
-                </span>
-                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-light">
-                  V1 · 2026
-                </span>
-              </div>
+              <p className="mt-2 font-display text-[11px] font-semibold uppercase tracking-[0.12em] text-lime sm:text-xs">
+                START AT ANY STEP
+              </p>
             </figcaption>
           </div>
         </figure>
